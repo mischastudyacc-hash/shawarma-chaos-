@@ -1,0 +1,198 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shawarma Chaos 🌯</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff0dc;color:#563b2c;font-family:Arial,sans-serif}
+header{text-align:center;background:#9b593b;color:white;padding:18px}
+header h1{margin:0;font-size:27px}
+header p{margin:7px 0 0;font-size:13px}
+main{max-width:850px;margin:auto;padding:14px}
+h3{margin:12px 0}
+.panel{background:#fff9ef;border:2px solid #e8c9a7;border-radius:15px;padding:12px;margin-bottom:13px}
+#counter{height:300px;background:#e8c49d;border:5px solid #a8754e;border-radius:18px;position:relative;overflow:hidden;touch-action:pan-y}
+#bread{position:absolute;width:75%;height:105px;left:12.5%;top:95px;background:#e8bd72;border:5px solid #bd8749;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:35px;box-shadow:0 5px #a8754e}
+.food{position:absolute;font-size:32px;cursor:grab;touch-action:none;user-select:none;z-index:2}
+.food.selected{outline:2px dashed #9b593b;border-radius:8px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.item,button,select,input{font-size:14px;border:0;border-radius:10px;padding:10px;background:#f2dfc8;color:#563b2c}
+.item{font-size:25px;min-height:68px;touch-action:pan-y}
+.item small{display:block;font-size:10px}
+button{background:#9b593b;color:white;font-weight:bold;cursor:pointer}
+button:active,.item:active{transform:scale(.96)}
+.controls{display:flex;flex-wrap:wrap;gap:7px}
+.controls button{flex:1}
+select{width:100%;margin:5px 0 10px}
+#message{min-height:22px;text-align:center;font-weight:bold;color:#8c4c2e}
+#saved{display:flex;flex-wrap:wrap;gap:8px}
+.saved{background:#f2dfc8;padding:9px;border-radius:9px}
+footer{text-align:center;padding:18px;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+<h1>🌯 SHAWARMA CHAOS 🌯</h1>
+<p>Shreyash's very questionable shawarma laboratory</p>
+</header>
+<main>
+<section class="panel">
+<h3>👨‍🍳 Your kitchen counter</h3>
+<div id="counter"><div id="bread">🫓</div></div>
+<p id="message">Start creating your masterpiece!</p>
+<div class="controls">
+<button onclick="undo()">↩ Undo</button>
+<button onclick="removeSelected()">🗑 Remove</button>
+<button onclick="clearCounter()">Clear counter</button>
+</div>
+</section>
+
+<section class="panel">
+<h3>🥙 Choose your bread</h3>
+<select id="breadChoice" onchange="changeBread()">
+<option>🫓 Pita bread</option>
+<option>🌯 Tortilla</option>
+<option>🫓 Rumali roti</option>
+<option>🥖 Naan</option>
+<option>🫓 Garlic naan</option>
+<option>🫓 Paratha</option>
+<option>🫓 Lavash</option>
+<option>🍞 Garlic bread</option>
+<option>🥐 Croissant</option>
+<option>🍞 Sandwich bread</option>
+</select>
+</section>
+
+<section class="panel">
+<h3>🧺 Ingredient station</h3>
+<select id="category" onchange="showItems()">
+<option value="all">Everything</option>
+<option value="meat">Meat & protein</option>
+<option value="veg">Vegetables</option>
+<option value="cheese">Cheese</option>
+<option value="extras">Crunchy extras</option>
+<option value="chaos">Absolute chaos</option>
+<option value="sauce">Sauces</option>
+</select>
+<div class="grid" id="ingredients"></div>
+<p><small>Tap an ingredient to add it. Drag ingredients around on the counter!</small></p>
+</section>
+
+<section class="panel">
+<h3>🔪 Kitchen tools</h3>
+<div class="controls">
+<button onclick="tool('Knife 🔪')">🔪 Knife</button>
+<button onclick="tool('Tongs 🥢')">🥢 Tongs</button>
+<button onclick="tool('Spatula 🍳')">🍳 Spatula</button>
+<button onclick="tool('Grater 🧀')">🧀 Grater</button>
+<button onclick="tool('Sauce bottle 🧴')">🧴 Sauce bottle</button>
+</div>
+<h3>🔥 Appliances</h3>
+<div class="controls">
+<button onclick="tool('Microwave is warming your food!')">Microwave</button>
+<button onclick="tool('Oven is warming up!')">Oven</button>
+<button onclick="tool('Grill is sizzling!')">Grill</button>
+<button onclick="tool('Sandwich press is toasting!')">Sandwich press</button>
+<button onclick="tool('Air fryer is on!')">Air fryer</button>
+</div>
+</section>
+
+<section class="panel">
+<h3>✨ What now?</h3>
+<div class="controls">
+<button onclick="randomFood()">🎲 Random ingredient</button>
+<button onclick="chaos()">💀 Make it worse</button>
+<button onclick="eat()">😋 Eat it!</button>
+<button onclick="saveFood()">💾 Save it</button>
+</div>
+<h3>📚 Your shawarma collection</h3>
+<div id="saved"></div>
+</section>
+</main>
+<footer>Made with love, questionable ingredients and zero culinary qualifications. ❤️</footer>
+
+<script>
+const data={
+meat:["🍗 Chicken","🥩 Beef","🍖 Lamb","🍢 Kebab","🍗 Nuggets","🌭 Sausage","🐟 Fish","🍤 Shrimp","🧆 Falafel","🧀 Paneer","🥚 Egg"],
+veg:["🥬 Lettuce","🥗 Cabbage","🧅 Onion","🍅 Tomato","🥒 Cucumber","🥒 Pickles","🌶️ Jalapeño","🍄 Mushroom","🌽 Corn","🫒 Olives","🥑 Avocado","🥕 Carrot"],
+cheese:["🧀 Cheddar","🧀 Mozzarella","🧀 Feta","🧀 Parmesan","🧀 Cream cheese","🧀 Cheese cubes"],
+extras:["🍟 Fries","🥔 Wedges","🍿 Popcorn","🍜 Noodles","🍝 Macaroni","🌮 Nachos","🥓 Crispy bits","🍳 Fried egg","🥨 Pretzels"],
+chaos:["🍫 Chocolate","🍓 Strawberry","🍌 Banana","🍍 Pineapple","🍦 Ice cream","🍬 Candy","🍪 Biscuit","🍰 Cake","🍯 Honey","🥞 Pancake","🍇 Grapes","🍉 Watermelon","🍩 Donut","🥜 Peanut butter"],
+sauce:["🧄 Garlic mayo","🌶️ Chilli sauce","🍅 Ketchup","🍖 BBQ sauce","🟡 Mustard","🥣 Tahini","🧆 Hummus","🥗 Ranch","🧀 Cheese sauce","🌿 Mint chutney","🍯 Honey","🍫 Chocolate syrup","🍓 Strawberry syrup","🔥 Sriracha","🥛 Tzatziki","🍃 Pesto","🍜 Schezwan sauce"]
+};
+const counter=document.getElementById("counter");
+let selected=null,history=[];
+function snapshot(){history.push(counter.innerHTML);if(history.length>20)history.shift()}
+function showItems(){
+let cat=document.getElementById("category").value;
+let list=cat==="all"?Object.values(data).flat():data[cat];
+document.getElementById("ingredients").innerHTML=list.map(x=>`<button class="item" onclick="addFood('${x}')">${x}</button>`).join("");
+}
+function addFood(name){
+snapshot();
+let el=document.createElement("div");
+el.className="food";el.textContent=name;
+el.style.left=(15+Math.random()*65)+"%";
+el.style.top=(35+Math.random()*55)+"%";
+counter.appendChild(el);
+makeDraggable(el);
+selectFood(el);
+}
+function makeDraggable(el){
+let sx,sy,left,top,moved=false;
+el.addEventListener("pointerdown",e=>{
+e.preventDefault();sx=e.clientX;sy=e.clientY;
+left=el.offsetLeft;top=el.offsetTop;moved=false;
+el.setPointerCapture(e.pointerId);
+});
+el.addEventListener("pointermove",e=>{
+if(!el.hasPointerCapture(e.pointerId))return;
+let dx=e.clientX-sx,dy=e.clientY-sy;
+if(Math.abs(dx)+Math.abs(dy)>3)moved=true;
+el.style.left=Math.max(0,Math.min(counter.clientWidth-el.offsetWidth,left+dx))+"px";
+el.style.top=Math.max(0,Math.min(counter.clientHeight-el.offsetHeight,top+dy))+"px";
+});
+el.addEventListener("pointerup",()=>{if(moved)selectFood(el)});
+el.addEventListener("click",()=>selectFood(el));
+}
+function selectFood(el){
+document.querySelectorAll(".food").forEach(x=>x.classList.remove("selected"));
+selected=el;el.classList.add("selected");
+}
+function removeSelected(){
+if(selected){snapshot();selected.remove();selected=null;msg("Ingredient removed!")}}
+function clearCounter(){
+snapshot();document.querySelectorAll(".food").forEach(x=>x.remove());selected=null;msg("Fresh counter!")}
+function undo(){
+if(history.length){counter.innerHTML=history.pop();document.querySelectorAll(".food").forEach(makeDraggable);msg("Undone!")}}
+function changeBread(){
+document.getElementById("bread").textContent=document.getElementById("breadChoice").value.split(" ")[0];
+}
+function tool(t){msg(t+" — enjoy experimenting!")}
+function msg(t){document.getElementById("message").textContent=t}
+function randomFood(){
+let all=Object.values(data).flat();addFood(all[Math.floor(Math.random()*all.length)]);msg("A surprise ingredient appeared!")}
+function chaos(){
+let all=[...data.chaos,...data.sauce,...data.extras];
+addFood(all[Math.floor(Math.random()*all.length)]);msg("WHAT HAVE YOU DONE?!")}
+function eat(){msg("😋 NOM NOM! Shreyash has eaten his masterpiece!")}
+function saveFood(){
+let items=[...document.querySelectorAll(".food")].map(x=>x.textContent);
+if(!items.length){msg("Make a shawarma first!");return}
+let name=prompt("Name your masterpiece!");
+if(!name)return;
+let saved=JSON.parse(localStorage.getItem("shawarmas")||"[]");
+saved.push({name,items,bread:document.getElementById("bread").textContent});
+localStorage.setItem("shawarmas",JSON.stringify(saved));showSaved();msg("Saved! Your masterpiece is in the gallery.")}
+function showSaved(){
+let saved=JSON.parse(localStorage.getItem("shawarmas")||"[]");
+document.getElementById("saved").innerHTML=saved.map(x=>`<div class="saved"><b>${escapeHTML(x.name)}</b><br>${x.bread} ${x.items.map(escapeHTML).join(" ")}</div>`).join("")||"Nothing saved yet!";
+}
+function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+showItems();showSaved();
+</script>
+</body>
+</html>
